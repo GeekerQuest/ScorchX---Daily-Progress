@@ -2,8 +2,7 @@
 import { useEffect, useState } from "react";
 
 const fallbackQuote = {
-  text: "The next small action is more useful than the perfect plan.",
-  author: "Winter Arc",
+  text: "Choose one measurable action that fits the time you have today.",
 };
 
 const QuoteCard = ({ dateKey }) => {
@@ -11,15 +10,29 @@ const QuoteCard = ({ dateKey }) => {
 
   useEffect(() => {
     const controller = new AbortController();
+    const cacheKey = `scorchxDailyQuote:v2:${dateKey}`;
 
     const loadQuote = async () => {
+      try {
+        const savedQuote = JSON.parse(localStorage.getItem(cacheKey));
+        if (savedQuote?.text) {
+          setQuote(savedQuote);
+          return;
+        }
+      } catch {
+        // Continue with a fresh random quote if the local cache is unreadable.
+      }
+
       try {
         const response = await fetch(`/api/quote?date=${encodeURIComponent(dateKey)}`, {
           signal: controller.signal,
         });
         if (!response.ok) throw new Error("Quote request failed.");
         const data = await response.json();
-        if (data.quote?.text) setQuote(data.quote);
+        if (data.quote?.text) {
+          setQuote(data.quote);
+          try { localStorage.setItem(cacheKey, JSON.stringify(data.quote)); } catch { /* The quote still works without caching. */ }
+        }
       } catch (error) {
         if (error.name !== "AbortError") setQuote(fallbackQuote);
       }
@@ -31,7 +44,7 @@ const QuoteCard = ({ dateKey }) => {
 
   return (
     <section className="quote-card">
-      <div className="quote-mark">"</div>
+      <p className="quote-label">A PRACTICAL PROMPT</p>
       <p className="quote-text">
         {quote.text}
       </p>

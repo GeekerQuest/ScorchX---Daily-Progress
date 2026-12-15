@@ -13,24 +13,6 @@ const shiftDate = (date, amount) => {
   return shifted;
 };
 
-export const getCompletedDates = (dailyTasks, tasks) => {
-  if (!dailyTasks || typeof dailyTasks !== "object" || !Array.isArray(tasks) || tasks.length === 0) {
-    return [];
-  }
-
-  return Object.entries(dailyTasks)
-    .filter(([date, completedTaskIds]) => {
-      if (!Array.isArray(completedTaskIds)) return false;
-      const completed = new Set(completedTaskIds);
-      const requiredTaskIds = tasks
-        .filter((task) => typeof task === "string" || !task.createdOn || task.createdOn <= date)
-        .map((task) => typeof task === "string" ? task : task.id);
-      return requiredTaskIds.length > 0 && requiredTaskIds.every((taskId) => completed.has(taskId));
-    })
-    .map(([date]) => date)
-    .sort();
-};
-
 const getConsecutiveDays = (completedDates, startDate) => {
   const completed = new Set(completedDates);
   let date = new Date(startDate);

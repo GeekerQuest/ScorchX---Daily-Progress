@@ -1,26 +1,11 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {
-  getCompletedDates,
   getCurrentStreak,
   getDateKey,
   getLongestStreak,
   getWeekDays,
 } from "./dateUtils.js";
-
-const taskIds = ["a", "b"];
-
-test("completed dates require all tasks and contain one entry per calendar date", () => {
-  const records = {
-    "2026-10-13": ["a", "a", "b"],
-    "2026-10-14": ["a"],
-    "2026-10-15": ["b", "a"],
-  };
-
-  assert.deepEqual(getCompletedDates(records, taskIds), ["2026-10-13", "2026-10-15"]);
-  assert.deepEqual(getCompletedDates({}, taskIds), []);
-  assert.deepEqual(getCompletedDates(null, taskIds), []);
-});
 
 test("current streak continues through an incomplete today, but stops after a missed day", () => {
   const today = new Date(2026, 9, 15, 12);

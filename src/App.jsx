@@ -1,164 +1,401 @@
-import Header from './Components/Header'
-import ProgressCard from './Components/ProgressCard'
-import TaskList from './Components/TaskList'
-import QuoteCard from './Components/QuoteCard'
-import StreakCard from './Components/StreakCard'
-import WeekCard from './Components/WeekCard'
-import ShareCard from './Components/ShareCard'
+import { useEffect, useMemo, useState } from "react";
+import Header from "./Components/Header";
+import QuoteCard from "./Components/QuoteCard";
+import GoalPlanCards from "./Components/GoalPlanCards";
+import ShareCard from "./Components/ShareCard";
+import ChallengeSetup from "./Components/ChallengeSetup";
+import DistractionTracker from "./Components/DistractionTracker";
+import CustomGraphs from "./Components/CustomGraphs";
+import { getCurrentStreak, getDateKey } from "./utils/dateUtils.js";
 import "./App.css";
-import { useState, useEffect } from "react";
-import { getCompletedDates, getDateKey } from './utils/dateUtils.js'
-import { tasks } from './utils/taskUtils.js'
+import "./Renovation.css";
 
-const readDailyTasks = () => {
-  try {
-    const savedTasks = localStorage.getItem("dailyTasks");
-    const parsedTasks = savedTasks ? JSON.parse(savedTasks) : {};
-    return parsedTasks && typeof parsedTasks === "object" && !Array.isArray(parsedTasks)
-      ? parsedTasks
-      : {};
-  } catch {
-    return {};
-  }
-};
+const PROFILE_KEY = "scorchxProfile";
+const CHECKINS_KEY = "scorchxCheckins";
+const DISTRACTIONS_KEY = "scorchxDistractions";
+const CUSTOM_GRAPHS_KEY = "scorchxCustomGraphs";
+const LOGGED_OUT_KEY = "scorchxLoggedOut";
 
-const readCustomTasks = () => {
+if (typeof localStorage !== "undefined") {
+  localStorage.removeItem("dailyTasks");
+  localStorage.removeItem("customTasks");
+}
+
+const readJson = (key, fallback) => {
   try {
-    const savedTasks = localStorage.getItem("customTasks");
-    const parsedTasks = savedTasks ? JSON.parse(savedTasks) : [];
-    return Array.isArray(parsedTasks)
-      ? parsedTasks.filter((task) => task && typeof task.id === "string" && typeof task.name === "string")
-      : [];
+    const value = JSON.parse(localStorage.getItem(key));
+    return value ?? fallback;
   } catch {
-    return [];
+    return fallback;
   }
 };
 
 const getDeviceId = () => {
-  let deviceId = localStorage.getItem("winterArcDeviceId");
-  if (!deviceId) {
-    deviceId = crypto.randomUUID();
-    localStorage.setItem("winterArcDeviceId", deviceId);
+  let id = localStorage.getItem("scorchXDeviceId") || crypto.randomUUID();
+  localStorage.setItem("scorchXDeviceId", id);
+  localStorage.removeItem("winterArcDeviceId");
+  return id;
+};
+
+const readDistractions = () => {
+  const saved = readJson(DISTRACTIONS_KEY, {});
+  if (!saved || typeof saved !== "object" || Array.isArray(saved)) return {};
+  return Object.fromEntries(Object.entries(saved).filter(([date, count]) =>
+    /^\d{4}-\d{2}-\d{2}$/.test(date) && Number.isInteger(count) && count >= 0
+  ));
+};
+
+const readCustomGraphs = () => {
+  const saved = readJson(CUSTOM_GRAPHS_KEY, []);
+  if (!Array.isArray(saved)) return [];
+  return saved.filter((graph) => graph && typeof graph.id === "string" && typeof graph.name === "string" &&
+    graph.values && typeof graph.values === "object" && !Array.isArray(graph.values))
+    .slice(0, 2);
+};
+
+const formatDate = (dateKey) => new Date(`${dateKey}T12:00:00`).toLocaleDateString(undefined, {
+  month: "long", day: "numeric", year: "numeric",
+});
+
+const isDateKey = (value) => {
+  if (typeof value !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+  const date = new Date(`${value}T00:00:00.000Z`);
+  return !Number.isNaN(date.getTime()) && date.toISOString().slice(0, 10) === value;
+};
+
+const validateBackup = (backup) => {
+  const { profile, completedDates, distractions, customGraphs } = backup || {};
+  const validProfile = profile && typeof profile.name === "string" && profile.name.trim() &&
+    Number.isInteger(profile.age) && profile.age >= 1 && profile.age <= 120 &&
+    ["21", "45", "60", "90", "more"].includes(profile.duration) && isDateKey(profile.startedOn);
+  const validGoalPlan = profile?.goalPlan === undefined || (profile.goalPlan &&
+    typeof profile.goalPlan.goal === "string" && profile.goalPlan.goal.length <= 500 &&
+    Array.isArray(profile.goalPlan.tasks) && profile.goalPlan.tasks.length <= 5 &&
+    profile.goalPlan.tasks.every((task) => typeof task === "string" && task.length <= 300) &&
+    ["ollama", "starter", "built-in"].includes(profile.goalPlan.planner));
+  const validDistractions = distractions && typeof distractions === "object" && !Array.isArray(distractions) &&
+    Object.entries(distractions).every(([date, value]) => isDateKey(date) && Number.isInteger(value) && value >= 0 && value <= 100000);
+  const validGraphs = Array.isArray(customGraphs) && customGraphs.length <= 2 && customGraphs.every((graph) =>
+    graph && typeof graph.id === "string" && graph.id && typeof graph.name === "string" &&
+    graph.name.trim() && graph.name.trim().length <= 32 && graph.values &&
+    typeof graph.values === "object" && !Array.isArray(graph.values) &&
+    Object.entries(graph.values).every(([date, value]) => isDateKey(date) && Number.isInteger(value) && value >= 0 && value <= 100000)
+  );
+  if (backup?.format !== "scorchx-backup" || backup.version !== 1 || !validProfile || !validGoalPlan ||
+      !Array.isArray(completedDates) || !completedDates.every(isDateKey) || !validDistractions || !validGraphs) {
+    throw new Error("This file is not a valid ScorchX backup.");
   }
-  return deviceId;
+  return {
+    profile: { ...profile, name: profile.name.trim() },
+    completedDates: [...new Set(completedDates)],
+    distractions,
+    customGraphs: customGraphs.map((graph) => ({ ...graph, name: graph.name.trim() })),
+  };
 };
 
 const App = () => {
-  const [dailyTasks, setdailyTasks] = useState(readDailyTasks);
-  const [customTasks, setCustomTasks] = useState(readCustomTasks);
-  const [deviceId] = useState(getDeviceId);
-  const [progressLoaded, setProgressLoaded] = useState(false);
+  const [profile, setProfile] = useState(() => readJson(PROFILE_KEY, null));
+  const [completedDates, setCompletedDates] = useState(() => readJson(CHECKINS_KEY, []));
+  const [distractions, setDistractions] = useState(readDistractions);
+  const [customGraphs, setCustomGraphs] = useState(readCustomGraphs);
+  const [loggedOut, setLoggedOut] = useState(() => localStorage.getItem(LOGGED_OUT_KEY) === "true");
   const [todayKey, setTodayKey] = useState(() => getDateKey(new Date()));
-  const allTasks = [...tasks, ...customTasks];
-  const customTaskIds = new Set(customTasks.map((task) => task.id));
-  const completedDays = getCompletedDates(dailyTasks, allTasks);
-
-  const completedTask = Array.isArray(dailyTasks[todayKey])
-    ? [...new Set(dailyTasks[todayKey])]
-    : [];
-  useEffect(() => {
-    localStorage.setItem("dailyTasks", JSON.stringify(dailyTasks));
-    localStorage.setItem("customTasks", JSON.stringify(customTasks));
-    if (!progressLoaded) return;
-
-    const saveProgress = async () => {
-      try {
-        await fetch(`/api/progress/${encodeURIComponent(deviceId)}`, {
-          method: "PUT",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ dailyTasks, customTasks }),
-        });
-      } catch {
-        // Keep local progress available if the backend is temporarily offline.
-      }
-    };
-
-    saveProgress();
-  }, [dailyTasks, customTasks, deviceId, progressLoaded]);
+  const [flameAnimationKey, setFlameAnimationKey] = useState(0);
+  const [ready, setReady] = useState(false);
+  const deviceId = useMemo(getDeviceId, []);
 
   useEffect(() => {
     let cancelled = false;
-
-    const loadProgress = async () => {
-      try {
-        const response = await fetch(`/api/progress/${encodeURIComponent(deviceId)}`);
-        if (!response.ok) throw new Error("Could not load saved progress.");
-        const { dailyTasks: remoteTasks, customTasks: remoteCustomTasks } = await response.json();
+    Promise.all([
+      fetch(`/api/challenge/${encodeURIComponent(deviceId)}`).then((response) => response.ok ? response.json() : null),
+      fetch(`/api/distractions/${encodeURIComponent(deviceId)}`).then((response) => response.ok ? response.json() : null),
+      fetch(`/api/custom-graphs/${encodeURIComponent(deviceId)}`).then((response) => response.ok ? response.json() : null),
+    ])
+      .then(([saved, savedDistractions, savedCustomGraphs]) => {
         if (cancelled) return;
-
-        setCustomTasks((currentTasks) => {
-          const mergedTasks = new Map(currentTasks.map((task) => [task.id, task]));
-          for (const task of remoteCustomTasks || []) {
-            if (task && typeof task.id === "string" && typeof task.name === "string") {
-              mergedTasks.set(task.id, task);
-            }
-          }
-          return [...mergedTasks.values()];
-        });
-
-        setdailyTasks((currentTasks) => {
-          const mergedTasks = { ...currentTasks };
-          for (const [date, taskIds] of Object.entries(remoteTasks || {})) {
-            mergedTasks[date] = [...new Set([...(mergedTasks[date] || []), ...taskIds])];
-          }
-          return mergedTasks;
-        });
-      } catch {
-        // Existing local progress remains usable if the backend is offline.
-      } finally {
-        if (!cancelled) setProgressLoaded(true);
-      }
-    };
-
-    loadProgress();
-    return () => {
-      cancelled = true;
-    };
+        if (saved && !localStorage.getItem(PROFILE_KEY)) {
+          setProfile(saved.profile || null);
+          setCompletedDates(Array.isArray(saved.completedDates) ? saved.completedDates : []);
+        }
+        if (savedDistractions && !localStorage.getItem(DISTRACTIONS_KEY)) {
+          setDistractions(savedDistractions);
+        }
+        if (Array.isArray(savedCustomGraphs) && !localStorage.getItem(CUSTOM_GRAPHS_KEY)) {
+          setCustomGraphs(savedCustomGraphs.slice(0, 2));
+        }
+      })
+      .catch(() => {})
+      .finally(() => { if (!cancelled) setReady(true); });
+    return () => { cancelled = true; };
   }, [deviceId]);
 
   useEffect(() => {
-    const intervalId = window.setInterval(() => {
-      setTodayKey(getDateKey(new Date()));
-    }, 60_000);
-    return () => window.clearInterval(intervalId);
+    const refreshDate = () => setTodayKey(getDateKey(new Date()));
+    const timer = window.setInterval(refreshDate, 15_000);
+    window.addEventListener("focus", refreshDate);
+    return () => {
+      window.clearInterval(timer);
+      window.removeEventListener("focus", refreshDate);
+    };
   }, []);
 
+  useEffect(() => {
+    if (!ready) return;
+    localStorage.setItem(PROFILE_KEY, JSON.stringify(profile));
+    localStorage.setItem(CHECKINS_KEY, JSON.stringify(completedDates));
+    localStorage.setItem(DISTRACTIONS_KEY, JSON.stringify(distractions));
+    if (!profile) return;
+    fetch(`/api/challenge/${encodeURIComponent(deviceId)}`, {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ profile, completedDates }),
+    }).catch(() => {});
+  }, [profile, completedDates, distractions, deviceId, ready]);
+
+  useEffect(() => {
+    const previousPlan = profile?.goalPlan;
+    if (!ready || !previousPlan?.goal || previousPlan.planner === "built-in") return;
+    let cancelled = false;
+    fetch("/api/goal-plan", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        goal: previousPlan.goalInput || previousPlan.goal,
+        reason: previousPlan.reason || "",
+        focusArea: previousPlan.focusArea || "",
+      }),
+    })
+      .then((response) => response.ok ? response.json() : null)
+      .then((goalPlan) => {
+        if (cancelled || !goalPlan) return;
+        setProfile((current) => current?.goalPlan?.planner === "built-in"
+          ? current
+          : { ...current, goalPlan });
+      })
+      .catch(() => {});
+    return () => { cancelled = true; };
+  }, [profile, ready]);
+
+  useEffect(() => {
+    if (!ready || !profile) return;
+    fetch(`/api/distractions/${encodeURIComponent(deviceId)}`, {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ distractions }),
+    }).catch(() => {});
+  }, [distractions, deviceId, profile, ready]);
+
+  useEffect(() => {
+    if (!ready) return;
+    localStorage.setItem(CUSTOM_GRAPHS_KEY, JSON.stringify(customGraphs));
+    if (!profile) return;
+    fetch(`/api/custom-graphs/${encodeURIComponent(deviceId)}`, {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ graphs: customGraphs }),
+    }).catch(() => {});
+  }, [customGraphs, deviceId, profile, ready]);
+
+  const startDate = profile?.startedOn;
+  const duration = profile?.duration;
+  const elapsedDays = startDate ? getChallengeDay(startDate, todayKey) : 0;
+  const challengeActive = profile && startDate <= todayKey && (duration === "more" || elapsedDays <= Number(duration));
+  const boundedDates = profile ? completedDates.filter((date) =>
+    date >= startDate && date <= todayKey && (duration === "more" || date < addDays(startDate, Number(duration)))
+  ) : [];
+  const currentStreak = getCurrentStreak(boundedDates, new Date(`${todayKey}T12:00:00`));
+  const checkedInToday = boundedDates.includes(todayKey);
+  const daysElapsed = profile ? Math.min(elapsedDays, duration === "more" ? elapsedDays : Number(duration)) : 0;
+  const challengeDay = duration === "more" ? elapsedDays : Math.min(elapsedDays, Number(duration));
+  const daysRemaining = duration === "more" ? null : Math.max(0, Number(duration) - daysElapsed);
+  const progressPercent = duration === "more" ? null : Math.round((daysElapsed / Number(duration)) * 100);
+
+  const startChallenge = (details) => {
+    localStorage.removeItem(LOGGED_OUT_KEY);
+    setLoggedOut(false);
+    localStorage.removeItem("dailyTasks");
+    localStorage.removeItem("customTasks");
+    setCompletedDates([]);
+    setDistractions({});
+    setCustomGraphs([]);
+    setProfile({ ...details, startedOn: todayKey });
+  };
+
+  const updateDistraction = (date, count) => {
+    setDistractions((current) => ({ ...current, [date]: count }));
+  };
+
+  const addCustomGraph = (name) => {
+    if (customGraphs.length >= 2) return;
+    setCustomGraphs((graphs) => [...graphs, { id: crypto.randomUUID(), name, values: {} }]);
+  };
+
+  const updateCustomGraph = (id, date, value) => {
+    setCustomGraphs((graphs) => graphs.map((graph) => graph.id === id
+      ? { ...graph, values: { ...graph.values, [date]: value } }
+      : graph));
+  };
+
+  const removeCustomGraph = (id) => {
+    setCustomGraphs((graphs) => graphs.filter((graph) => graph.id !== id));
+  };
+
+  const toggleCheckIn = () => {
+    if (!challengeActive) return;
+    if (!checkedInToday) setFlameAnimationKey((key) => key + 1);
+    setCompletedDates((dates) => checkedInToday
+      ? dates.filter((date) => date !== todayKey)
+      : [...new Set([...dates, todayKey])].sort());
+  };
+
+  const resetChallenge = async () => {
+    if (!window.confirm("Reset ScorchX? Your profile, challenge, check-ins, distraction history, and custom graphs will be deleted.")) return;
+    localStorage.removeItem(LOGGED_OUT_KEY);
+    localStorage.removeItem(PROFILE_KEY);
+    localStorage.removeItem(CHECKINS_KEY);
+    localStorage.removeItem(DISTRACTIONS_KEY);
+    localStorage.removeItem(CUSTOM_GRAPHS_KEY);
+    localStorage.removeItem("dailyTasks");
+    localStorage.removeItem("customTasks");
+    setProfile(null);
+    setCompletedDates([]);
+    setDistractions({});
+    setCustomGraphs([]);
+    try {
+      await fetch(`/api/challenge/${encodeURIComponent(deviceId)}`, { method: "DELETE" });
+    } catch {
+      // The browser data is already cleared; the local backend may be offline.
+    }
+  };
+
+  const exportBackup = () => {
+    const backup = {
+      format: "scorchx-backup",
+      version: 1,
+      exportedAt: new Date().toISOString(),
+      profile,
+      completedDates,
+      distractions,
+      customGraphs,
+    };
+    const url = URL.createObjectURL(new Blob([JSON.stringify(backup, null, 2)], { type: "application/json" }));
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = `scorchx-backup-${todayKey}.json`;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+  };
+
+  const importBackupFile = async (file) => {
+    try {
+      const imported = validateBackup(JSON.parse(await file.text()));
+      if (!window.confirm("Import this backup? It will replace the current ScorchX data on this device.")) return;
+      localStorage.removeItem(LOGGED_OUT_KEY);
+      setLoggedOut(false);
+      setProfile(imported.profile);
+      setCompletedDates(imported.completedDates);
+      setDistractions(imported.distractions);
+      setCustomGraphs(imported.customGraphs);
+      window.alert("ScorchX backup imported.");
+    } catch (error) {
+      window.alert(error instanceof SyntaxError ? "Could not read this JSON backup." : error.message || "Could not import this backup.");
+    }
+  };
+
+  const logout = () => {
+    if (!window.confirm("Log out and return to setup? Your saved data will stay on this device.")) return;
+    localStorage.setItem(LOGGED_OUT_KEY, "true");
+    setLoggedOut(true);
+  };
+
+  if (!ready) return <main className="loading-screen"><img className="loading-brand-logo" src="/scorchx-lightning-logo.png" alt="ScorchX" /><p>Getting your challenge ready…</p></main>;
+  if (!profile || loggedOut) return <ChallengeSetup onStart={startChallenge} />;
+
   return (
-    <div className="app-layout">
-      <aside className="ad-space" aria-label="Advertisement space">
-        <span className="ad-space-label">Ad space</span>
-        <span className="ad-space-note">Reserved for an advertisement</span>
-      </aside>
-
-      <main className="dashboard">
-        <Header />
-        <QuoteCard dateKey={todayKey} />
-
-        <div className="stats-grid">
-          <ProgressCard
-            completedTasks={completedTask}
-            totalTasks={allTasks.length}
-            dailyTasks={dailyTasks}
-            tasks={allTasks}
-          />
-          <StreakCard completedDays={completedDays} />
+    <div className="renovated-shell">
+      <main className="renovated-dashboard">
+        <Header
+          onReset={resetChallenge}
+          onImportFile={importBackupFile}
+          onExport={exportBackup}
+          onLogout={logout}
+          currentStreak={currentStreak}
+          challengeDay={challengeDay}
+          completedDates={boundedDates}
+          todayKey={todayKey}
+          flameAnimationKey={flameAnimationKey}
+        />
+        <div className="dashboard-layout">
+          <section className="dashboard-primary">
+        <section className="challenge-hero">
+          <div className="hero-copy">
+            <p className="eyebrow">YOUR DAILY COMMITMENT</p>
+            <h2>Welcome back, {profile.name}.</h2>
+            <p className="start-date">Started {formatDate(startDate)}</p>
+          </div>
+          <div className="hero-count">
+            <strong>{duration === "more" ? "∞" : daysRemaining}</strong>
+            <small>{duration === "more" ? "open-ended" : "days left"}</small>
+            {challengeActive && !checkedInToday && (
+              <button className="checkin-button" type="button" onClick={toggleCheckIn}>
+                Check in
+              </button>
+            )}
+          </div>
+          {progressPercent !== null && <div className="challenge-progress-track"><span style={{ width: `${progressPercent}%` }} /></div>}
+        </section>
+        <div className="challenge-meta">
+          <span>Day {challengeDay}</span>
         </div>
 
-        <TaskList
-          tasks={allTasks}
-          customTaskIds={customTaskIds}
-          completedTasks={completedTask}
-          setdailyTasks={setdailyTasks}
-          setCustomTasks={setCustomTasks}
+        <QuoteCard dateKey={todayKey} />
+
+        <GoalPlanCards plan={profile.goalPlan} />
+        <ShareCard
+          name={profile.name}
+          dayNumber={challengeDay}
+          duration={duration}
+          streak={currentStreak}
+          completedDates={boundedDates}
           todayKey={todayKey}
         />
-        <WeekCard completedDays={completedDays} />
-        <ShareCard completedTasks={completedTask.length} totalTasks={allTasks.length} />
+        <footer className="quiet-footer"><span>ScorchX · Build one day at a time</span></footer>
+          </section>
+          <div className="tracker-column">
+            <DistractionTracker
+              todayKey={todayKey}
+              distractions={distractions}
+              onUpdate={updateDistraction}
+              disabled={!challengeActive}
+            />
+            <CustomGraphs
+              trackers={customGraphs}
+              todayKey={todayKey}
+              onAdd={addCustomGraph}
+              onUpdate={updateCustomGraph}
+              onRemove={removeCustomGraph}
+            />
+          </div>
+        </div>
       </main>
-
-      <aside className="future-summary-space" aria-hidden="true" />
     </div>
-  )
+  );
+};
+
+function addDays(dateKey, count) {
+  const date = new Date(`${dateKey}T12:00:00`);
+  date.setDate(date.getDate() + count);
+  return getDateKey(date);
 }
 
-export default App
+function getChallengeDay(startDate, currentDate) {
+  const toUtcDay = (dateKey) => {
+    const [year, month, day] = dateKey.split("-").map(Number);
+    return Date.UTC(year, month - 1, day);
+  };
+  return Math.max(1, Math.floor((toUtcDay(currentDate) - toUtcDay(startDate)) / 86_400_000) + 1);
+}
+
+export default App;
