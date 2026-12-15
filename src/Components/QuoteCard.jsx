@@ -1,5 +1,6 @@
 
 import { useEffect, useState } from "react";
+import quotes from "../data/quotes.json";
 
 const fallbackQuote = {
   text: "Choose one measurable action that fits the time you have today.",
@@ -9,37 +10,16 @@ const QuoteCard = ({ dateKey }) => {
   const [quote, setQuote] = useState(fallbackQuote);
 
   useEffect(() => {
-    const controller = new AbortController();
     const cacheKey = `scorchxDailyQuote:v2:${dateKey}`;
-
-    const loadQuote = async () => {
-      try {
-        const savedQuote = JSON.parse(localStorage.getItem(cacheKey));
-        if (savedQuote?.text) {
-          setQuote(savedQuote);
-          return;
-        }
-      } catch {
-        // Continue with a fresh random quote if the local cache is unreadable.
-      }
-
-      try {
-        const response = await fetch(`/api/quote?date=${encodeURIComponent(dateKey)}`, {
-          signal: controller.signal,
-        });
-        if (!response.ok) throw new Error("Quote request failed.");
-        const data = await response.json();
-        if (data.quote?.text) {
-          setQuote(data.quote);
-          try { localStorage.setItem(cacheKey, JSON.stringify(data.quote)); } catch { /* The quote still works without caching. */ }
-        }
-      } catch (error) {
-        if (error.name !== "AbortError") setQuote(fallbackQuote);
-      }
-    };
-
-    loadQuote();
-    return () => controller.abort();
+    let savedQuote;
+    try { savedQuote = JSON.parse(localStorage.getItem(cacheKey)); } catch { /* Select a fresh quote below. */ }
+    if (savedQuote?.text) {
+      setQuote(savedQuote);
+      return;
+    }
+    const selectedQuote = quotes[Math.floor(Math.random() * quotes.length)] || fallbackQuote;
+    setQuote(selectedQuote);
+    try { localStorage.setItem(cacheKey, JSON.stringify(selectedQuote)); } catch { /* The quote still works without caching. */ }
   }, [dateKey]);
 
   return (

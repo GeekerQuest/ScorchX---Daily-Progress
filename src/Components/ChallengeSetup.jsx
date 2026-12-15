@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { buildGoalPlan } from "../utils/goalPlanner.js";
 
 const ChallengeSetup = ({ onStart }) => {
   const [name, setName] = useState("");
@@ -15,16 +16,8 @@ const ChallengeSetup = ({ onStart }) => {
     setIsPlanning(true);
     setPlanError("");
     try {
-      const [response] = await Promise.all([
-        fetch("/api/goal-plan", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ goal: goal.trim(), reason: reason.trim(), focusArea }),
-        }),
-        new Promise((resolve) => window.setTimeout(resolve, 850)),
-      ]);
-      if (!response.ok) throw new Error("Could not create your goal plan. Please try again.");
-      const goalPlan = await response.json();
+      await new Promise((resolve) => window.setTimeout(resolve, 850));
+      const goalPlan = buildGoalPlan({ goal: goal.trim(), reason: reason.trim(), focusArea });
       onStart({ name: name.trim(), age: Number(age), duration, goalPlan });
     } catch (error) {
       setPlanError(error.message || "Could not create your goal plan. Please try again.");
