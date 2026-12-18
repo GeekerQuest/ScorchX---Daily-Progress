@@ -49,3 +49,11 @@ npm run preview
 ```
 
 The `backend/` directory contains the previous Express/SQLite implementation and is retained in this branch's source tree, but the Vercel frontend does not call or deploy it. Browser-side planning and quote selection use local code and bundled data. No server tasks or database are required for this deployment.
+
+## Creator's note
+
+I built ScorchX for myself, so I wanted it to feel minimal, clean, and personal. My goal was to create a simple way to track my challenges and stay consistent.
+
+I didn’t set out to make a production ready product. I see room to improve it over time and eventually deploy it at a larger scale.
+
+Created by **GeekerQuest**.

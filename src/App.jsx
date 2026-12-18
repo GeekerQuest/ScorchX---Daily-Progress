@@ -7,6 +7,7 @@ import ChallengeSetup from "./Components/ChallengeSetup";
 import DistractionTracker from "./Components/DistractionTracker";
 import CustomGraphs from "./Components/CustomGraphs";
 import MusicPlayer from "./Components/MusicPlayer";
+import { DeadlinePrompt, FinisherBadge } from "./Components/ChallengeMilestone";
 import { getCurrentStreak, getDateKey } from "./utils/dateUtils.js";
 import { buildGoalPlan } from "./utils/goalPlanner.js";
 import "./App.css";
@@ -58,11 +59,16 @@ const isDateKey = (value) => {
   return !Number.isNaN(date.getTime()) && date.toISOString().slice(0, 10) === value;
 };
 
+const isValidDuration = (value) => value === "more" || (
+  typeof value === "string" && /^\d+$/.test(value) && Number(value) >= 1 && Number(value) <= 36500
+);
+
 const validateBackup = (backup) => {
   const { profile, completedDates, distractions, customGraphs } = backup || {};
   const validProfile = profile && typeof profile.name === "string" && profile.name.trim() &&
     Number.isInteger(profile.age) && profile.age >= 1 && profile.age <= 120 &&
-    ["21", "45", "60", "90", "more"].includes(profile.duration) && isDateKey(profile.startedOn);
+    isValidDuration(profile.duration) && isDateKey(profile.startedOn) &&
+    (profile.endedOn === undefined || (isDateKey(profile.endedOn) && profile.endedOn >= profile.startedOn));
   const validGoalPlan = profile?.goalPlan === undefined || (profile.goalPlan &&
     typeof profile.goalPlan.goal === "string" && profile.goalPlan.goal.length <= 500 &&
     Array.isArray(profile.goalPlan.tasks) && profile.goalPlan.tasks.length <= 5 &&
@@ -105,6 +111,7 @@ const App = () => {
   const [loggedOut, setLoggedOut] = useState(() => localStorage.getItem(LOGGED_OUT_KEY) === "true");
   const [todayKey, setTodayKey] = useState(() => getDateKey(new Date()));
   const [flameAnimationKey, setFlameAnimationKey] = useState(0);
+  const [reviewOpen, setReviewOpen] = useState(false);
   useEffect(() => {
     const refreshDate = () => setTodayKey(getDateKey(new Date()));
     const timer = window.setInterval(refreshDate, 15_000);
@@ -127,13 +134,18 @@ const App = () => {
 
   const startDate = profile?.startedOn;
   const duration = profile?.duration;
-  const elapsedDays = startDate ? getChallengeDay(startDate, todayKey) : 0;
-  const challengeActive = profile && startDate <= todayKey && (duration === "more" || elapsedDays <= Number(duration));
+  const endedOn = profile?.endedOn;
+  const effectiveDay = endedOn || todayKey;
+  const calendarDays = startDate ? getChallengeDay(startDate, todayKey) : 0;
+  const elapsedDays = startDate ? getChallengeDay(startDate, effectiveDay) : 0;
+  const challengeActive = profile && !endedOn && startDate <= todayKey && (duration === "more" || calendarDays <= Number(duration));
   const boundedDates = profile ? completedDates.filter((date) =>
-    date >= startDate && date <= todayKey && (duration === "more" || date < addDays(startDate, Number(duration)))
+    date >= startDate && date <= effectiveDay && (duration === "more" || date < addDays(startDate, Number(duration)))
   ) : [];
-  const currentStreak = getCurrentStreak(boundedDates, new Date(`${todayKey}T12:00:00`));
+  const currentStreak = getCurrentStreak(boundedDates, new Date(effectiveDay + "T12:00:00"));
   const checkedInToday = boundedDates.includes(todayKey);
+  const deadlineReached = Boolean(profile && !endedOn && duration !== "more" &&
+    (calendarDays > Number(duration) || (calendarDays === Number(duration) && checkedInToday)));
   const daysElapsed = profile ? Math.min(elapsedDays, duration === "more" ? elapsedDays : Number(duration)) : 0;
   const challengeDay = duration === "more" ? elapsedDays : Math.min(elapsedDays, Number(duration));
   const daysRemaining = duration === "more" ? null : Math.max(0, Number(duration) - daysElapsed);
@@ -175,6 +187,21 @@ const App = () => {
     setCompletedDates((dates) => checkedInToday
       ? dates.filter((date) => date !== todayKey)
       : [...new Set([...dates, todayKey])].sort());
+  };
+
+  const extendChallenge = (extraDays) => {
+    setProfile((current) => ({
+      ...current,
+      duration: String(Math.max(Number(current.duration), calendarDays - 1) + extraDays),
+    }));
+  };
+
+  const endChallenge = () => {
+    setProfile((current) => ({
+      ...current,
+      endedOn: current.duration === "more" ? todayKey : addDays(current.startedOn, Number(current.duration) - 1),
+    }));
+    setReviewOpen(false);
   };
 
   const resetChallenge = () => {
@@ -255,12 +282,12 @@ const App = () => {
         <section className="challenge-hero">
           <div className="hero-copy">
             <p className="eyebrow">YOUR DAILY COMMITMENT</p>
-            <h2>Welcome back, {profile.name}.</h2>
+            <h2>{endedOn ? "Challenge complete, " + profile.name + "." : "Welcome back, " + profile.name + "."}</h2>
             <p className="start-date">Started {formatDate(startDate)}</p>
           </div>
           <div className="hero-count">
-            <strong>{duration === "more" ? "∞" : daysRemaining}</strong>
-            <small>{duration === "more" ? "open-ended" : "days left"}</small>
+            <strong>{endedOn ? challengeDay : duration === "more" ? "∞" : daysRemaining}</strong>
+            <small>{endedOn ? "days in challenge" : duration === "more" ? "open-ended" : "days left"}</small>
             {challengeActive && !checkedInToday && (
               <button className="checkin-button" type="button" onClick={toggleCheckIn}>
                 Check in
@@ -271,7 +298,12 @@ const App = () => {
         </section>
         <div className="challenge-meta">
           <span>Day {challengeDay}</span>
+          {duration === "more" && !endedOn && (
+            <button className="finish-open-button" type="button" onClick={() => setReviewOpen(true)}>Finish challenge</button>
+          )}
         </div>
+
+        {endedOn && <FinisherBadge checkIns={boundedDates.length} days={challengeDay} />}
 
         <QuoteCard dateKey={todayKey} />
 
@@ -304,6 +336,14 @@ const App = () => {
         </div>
       </main>
       <MusicPlayer />
+      {(deadlineReached || reviewOpen) && (
+        <DeadlinePrompt
+          openEnded={duration === "more"}
+          onExtend={extendChallenge}
+          onEnd={endChallenge}
+          onContinue={reviewOpen ? () => setReviewOpen(false) : undefined}
+        />
+      )}
     </div>
   );
 };

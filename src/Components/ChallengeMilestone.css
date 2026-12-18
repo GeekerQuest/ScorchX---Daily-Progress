@@ -1,0 +1,28 @@
+.milestone-dialog {
+  width: min(420px, calc(100% - 32px));
+  max-height: calc(100% - 32px);
+  padding: 0;
+  border: 1px solid rgba(191, 182, 129, .28);
+  border-radius: 16px;
+  background: rgba(20, 21, 18, .96);
+  color: #e5e5df;
+  box-shadow: 0 24px 75px rgba(0, 0, 0, .6);
+}
+.milestone-dialog::backdrop { background: rgba(0, 0, 0, .58); backdrop-filter: blur(5px); }
+.milestone-content { padding: 26px; }
+.finisher-mark { width: 52px; height: 52px; flex: 0 0 52px; }
+.finisher-outline { fill: #27281e; stroke: #b6a76c; stroke-width: 1.7; }
+.finisher-flame { fill: #d2b865; }
+.milestone-kicker { margin: 12px 0 5px; color: #a99c6b; font-size: 9px; font-weight: 700; letter-spacing: .14em; }
+.milestone-content h2, .finisher-badge h2 { margin: 0; color: #ecece5; font-size: 21px; letter-spacing: -.04em; }
+.milestone-content > p:not(.milestone-kicker), .finisher-badge div > p:last-child { margin: 9px 0 0; color: #a4a59a; font-size: 13px; line-height: 1.5; }
+.milestone-extension { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 20px; color: #c6c6ba; font-size: 12px; }
+.milestone-extension select { padding: 8px 12px; border: 1px solid #414237; border-radius: 7px; background: #171813; color: #e5e5df; }
+.milestone-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 22px; }
+.milestone-actions button, .finish-open-button { padding: 9px 13px; border: 1px solid #414238; border-radius: 7px; background: #20211a; color: #deded4; font-size: 12px; cursor: pointer; }
+.milestone-actions .milestone-primary { border-color: #d2c184; background: #d2c184; color: #181910; font-weight: 700; }
+.finisher-badge { display: flex; align-items: center; gap: 15px; padding: 18px 22px; border: 1px solid rgba(191, 182, 129, .24); border-radius: 12px; background: linear-gradient(110deg, rgba(153, 132, 66, .12), #111210 65%); }
+.finisher-badge .milestone-kicker { margin-top: 0; }
+.finisher-badge h2 { font-size: 18px; }
+.finisher-badge div > p:last-child { margin-top: 4px; font-size: 11px; }
+.finish-open-button { margin-left: auto; }
