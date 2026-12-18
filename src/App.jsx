@@ -6,6 +6,7 @@ import ShareCard from "./Components/ShareCard";
 import ChallengeSetup from "./Components/ChallengeSetup";
 import DistractionTracker from "./Components/DistractionTracker";
 import CustomGraphs from "./Components/CustomGraphs";
+import MusicPlayer from "./Components/MusicPlayer";
 import { getCurrentStreak, getDateKey } from "./utils/dateUtils.js";
 import { buildGoalPlan } from "./utils/goalPlanner.js";
 import "./App.css";
@@ -302,6 +303,7 @@ const App = () => {
           </div>
         </div>
       </main>
+      <MusicPlayer />
     </div>
   );
 };
