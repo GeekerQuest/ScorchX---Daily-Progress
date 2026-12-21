@@ -13,6 +13,8 @@ const shiftDate = (date, amount) => {
   return shifted;
 };
 
+export const shiftDateKey = (dateKey, amount) => getDateKey(shiftDate(new Date(dateKey + "T12:00:00"), amount));
+
 const getConsecutiveDays = (completedDates, startDate) => {
   const completed = new Set(completedDates);
   let date = new Date(startDate);

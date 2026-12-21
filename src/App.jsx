@@ -94,6 +94,18 @@ const validateBackup = (backup) => {
   };
 };
 
+const waitForRecovery = () => new Promise((resolve) => window.setTimeout(resolve, 700));
+
+const RecoveryLoading = ({ label }) => label ? (
+  <div className="planning-backdrop" role="presentation">
+    <section className="planning-popup" role="status" aria-live="polite" aria-label={label}>
+      <span className="planning-spinner" aria-hidden="true" />
+      <p>{label}<span className="planning-dots" aria-hidden="true"><i>.</i><i>.</i><i>.</i></span></p>
+      <small>Getting your challenge ready</small>
+    </section>
+  </div>
+) : null;
+
 const App = () => {
   const [profile, setProfile] = useState(() => {
     const saved = readJson(PROFILE_KEY, null);
@@ -112,6 +124,7 @@ const App = () => {
   const [todayKey, setTodayKey] = useState(() => getDateKey(new Date()));
   const [flameAnimationKey, setFlameAnimationKey] = useState(0);
   const [reviewOpen, setReviewOpen] = useState(false);
+  const [recoveryLoading, setRecoveryLoading] = useState("");
   useEffect(() => {
     const refreshDate = () => setTodayKey(getDateKey(new Date()));
     const timer = window.setInterval(refreshDate, 15_000);
@@ -135,6 +148,9 @@ const App = () => {
   const startDate = profile?.startedOn;
   const duration = profile?.duration;
   const endedOn = profile?.endedOn;
+  const lastTrackingDate = startDate
+    ? [todayKey, endedOn, duration === "more" ? null : addDays(startDate, Number(duration) - 1)].filter(Boolean).sort()[0]
+    : todayKey;
   const effectiveDay = endedOn || todayKey;
   const calendarDays = startDate ? getChallengeDay(startDate, todayKey) : 0;
   const elapsedDays = startDate ? getChallengeDay(startDate, effectiveDay) : 0;
@@ -152,6 +168,7 @@ const App = () => {
   const progressPercent = duration === "more" ? null : Math.round((daysElapsed / Number(duration)) * 100);
 
   const startChallenge = (details) => {
+    if (profile && !window.confirm("Start a new challenge? This replaces the saved challenge on this browser.")) return;
     localStorage.removeItem(LOGGED_OUT_KEY);
     setLoggedOut(false);
     localStorage.removeItem("dailyTasks");
@@ -243,25 +260,53 @@ const App = () => {
     try {
       const imported = validateBackup(JSON.parse(await file.text()));
       if (!window.confirm("Import this backup? It will replace the current ScorchX data on this device.")) return;
+      setRecoveryLoading("Importing your data");
+      await waitForRecovery();
       localStorage.removeItem(LOGGED_OUT_KEY);
       setLoggedOut(false);
       setProfile(imported.profile);
       setCompletedDates(imported.completedDates);
       setDistractions(imported.distractions);
       setCustomGraphs(imported.customGraphs);
-      window.alert("ScorchX backup imported.");
     } catch (error) {
       window.alert(error instanceof SyntaxError ? "Could not read this JSON backup." : error.message || "Could not import this backup.");
+    } finally {
+      setRecoveryLoading("");
     }
   };
 
   const logout = () => {
-    if (!window.confirm("Log out and return to setup? Your saved data will stay on this device.")) return;
-    localStorage.setItem(LOGGED_OUT_KEY, "true");
-    setLoggedOut(true);
+    if (!window.confirm("Log out and download a JSON backup? You can import it later if browser data is cleared.")) return;
+    try {
+      exportBackup();
+      localStorage.setItem(LOGGED_OUT_KEY, "true");
+      setLoggedOut(true);
+    } catch {
+      window.alert("Could not start the backup download. Please try exporting your data before logging out.");
+    }
   };
 
-  if (!profile || loggedOut) return <ChallengeSetup onStart={startChallenge} />;
+  const resumeChallenge = async () => {
+    setRecoveryLoading("Resuming your challenge");
+    try {
+      await waitForRecovery();
+      localStorage.removeItem(LOGGED_OUT_KEY);
+      setLoggedOut(false);
+    } finally {
+      setRecoveryLoading("");
+    }
+  };
+
+  if (!profile || loggedOut) return (
+    <>
+      <ChallengeSetup
+        onStart={startChallenge}
+        onImportFile={importBackupFile}
+        onResume={profile ? resumeChallenge : undefined}
+      />
+      <RecoveryLoading label={recoveryLoading} />
+    </>
+  );
 
   return (
     <div className="renovated-shell">
@@ -321,6 +366,8 @@ const App = () => {
           <div className="tracker-column">
             <DistractionTracker
               todayKey={todayKey}
+              startDate={startDate}
+              lastDate={lastTrackingDate}
               distractions={distractions}
               onUpdate={updateDistraction}
               disabled={!challengeActive}
@@ -328,6 +375,8 @@ const App = () => {
             <CustomGraphs
               trackers={customGraphs}
               todayKey={todayKey}
+              startDate={startDate}
+              lastDate={lastTrackingDate}
               onAdd={addCustomGraph}
               onUpdate={updateCustomGraph}
               onRemove={removeCustomGraph}
@@ -336,6 +385,7 @@ const App = () => {
         </div>
       </main>
       <MusicPlayer />
+      <RecoveryLoading label={recoveryLoading} />
       {(deadlineReached || reviewOpen) && (
         <DeadlinePrompt
           openEnded={duration === "more"}

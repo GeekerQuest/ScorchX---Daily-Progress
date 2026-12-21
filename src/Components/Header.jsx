@@ -117,10 +117,10 @@ const Header = ({ onReset, onImportFile, onExport, onLogout, currentStreak, chal
       </div>
       {menuOpen && (
         <nav className="brand-dropdown" id="scorchx-menu" aria-label="ScorchX menu" role="menu">
-          <button type="button" role="menuitem" onClick={() => setMenuOpen(false)}>
+          <a href="https://github.com/GeekerQuest/ScorchX---Daily-Progress/tree/main" target="_blank" rel="noopener noreferrer" role="menuitem" onClick={() => setMenuOpen(false)}>
             <svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="7.2"/><path d="M8.3 7.3a1.8 1.8 0 1 1 3.2 1.1c-.8.8-1.5 1.1-1.5 2.3M10 13.7v.1"/></svg>
             <span>About</span>
-          </button>
+          </a>
           <button type="button" role="menuitem" onClick={() => setMenuOpen(false)}>
             <svg viewBox="0 0 20 20" aria-hidden="true"><path d="m12.8 3.1 4.1 4.1-2 2-4.1-4.1m-1.1 1.1-6.2 6.2a2.1 2.1 0 0 0 3 3l6.2-6.2M4 4l3.3.5 2.2 2.2M4 4l.5 3.3 2.2 2.2m4.1 1.8 3.7 3.7"/></svg>
             <span>Know the developer</span>

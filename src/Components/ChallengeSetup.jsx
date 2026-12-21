@@ -1,7 +1,8 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { buildGoalPlan } from "../utils/goalPlanner.js";
 
-const ChallengeSetup = ({ onStart }) => {
+const ChallengeSetup = ({ onStart, onImportFile, onResume }) => {
+  const importRef = useRef(null);
   const [name, setName] = useState("");
   const [age, setAge] = useState("");
   const [duration, setDuration] = useState("21");
@@ -63,6 +64,24 @@ const ChallengeSetup = ({ onStart }) => {
             Start my challenge<span aria-hidden="true">↗</span>
           </button>
         </form>
+        <div className="setup-recovery">
+          {onResume && <button className="setup-resume" type="button" onClick={onResume}>Resume saved challenge</button>}
+          <div className="setup-import-row">
+            <span>Already a user?</span>
+            <button type="button" onClick={() => importRef.current?.click()}>Import data</button>
+            <input
+              ref={importRef}
+              type="file"
+              accept="application/json,.json"
+              hidden
+              onChange={(event) => {
+                const file = event.target.files?.[0];
+                event.target.value = "";
+                if (file) void onImportFile(file);
+              }}
+            />
+          </div>
+        </div>
         <p className="local-note">No sign-in. Your answers are used by the local planner on this device.</p>
       </section>
       <span className="setup-index">01 / COMMIT</span>

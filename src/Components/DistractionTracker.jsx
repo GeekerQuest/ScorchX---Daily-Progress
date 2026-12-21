@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
-import WeeklyLinePlot from "./WeeklyLinePlot";
+import TrackerHistory from "./TrackerHistory";
 
-const DistractionTracker = ({ todayKey, distractions, onUpdate, disabled }) => {
+const DistractionTracker = ({ todayKey, startDate, lastDate, distractions, onUpdate, disabled }) => {
   const [draft, setDraft] = useState("");
   const [submitted, setSubmitted] = useState(false);
   const todayCount = distractions[todayKey];
@@ -63,9 +63,7 @@ const DistractionTracker = ({ todayKey, distractions, onUpdate, disabled }) => {
           </button>
         </form>
       </div>
-      <div className="distraction-plot-wrap">
-        <WeeklyLinePlot todayKey={todayKey} values={distractions} label="Distraction count" />
-      </div>
+      <TrackerHistory todayKey={todayKey} startDate={startDate} lastDate={lastDate} values={distractions} onUpdate={onUpdate} label="Distraction count" plotClassName="distraction-plot-wrap" />
 
       {comparison && <div className="distraction-comparison" role="status" aria-live="polite">
         <span className="comparison-label">TODAY VS YESTERDAY</span>

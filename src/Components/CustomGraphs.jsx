@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
-import WeeklyLinePlot from "./WeeklyLinePlot";
+import TrackerHistory from "./TrackerHistory";
 
-const CustomGraphCard = ({ tracker, todayKey, onChange, onRemove }) => {
+const CustomGraphCard = ({ tracker, todayKey, startDate, lastDate, onChange, onRemove }) => {
   const [draft, setDraft] = useState("");
   const [submitted, setSubmitted] = useState(false);
   const values = Object.values(tracker.values).filter((value) => Number.isFinite(value));
@@ -54,14 +54,12 @@ const CustomGraphCard = ({ tracker, todayKey, onChange, onRemove }) => {
           </button>
         </form>
       </div>
-      <div className="custom-graph-plot-wrap">
-        <WeeklyLinePlot todayKey={todayKey} values={tracker.values} label={`${tracker.name} values`} />
-      </div>
+      <TrackerHistory todayKey={todayKey} startDate={startDate} lastDate={lastDate} values={tracker.values} onUpdate={onChange} label={tracker.name + " values"} plotClassName="custom-graph-plot-wrap" />
     </section>
   );
 };
 
-const CustomGraphs = ({ trackers, todayKey, onAdd, onUpdate, onRemove }) => {
+const CustomGraphs = ({ trackers, todayKey, startDate, lastDate, onAdd, onUpdate, onRemove }) => {
   const [adding, setAdding] = useState(false);
   const [name, setName] = useState("");
 
@@ -81,6 +79,8 @@ const CustomGraphs = ({ trackers, todayKey, onAdd, onUpdate, onRemove }) => {
           key={tracker.id}
           tracker={tracker}
           todayKey={todayKey}
+          startDate={startDate}
+          lastDate={lastDate}
           onChange={(date, value) => onUpdate(tracker.id, date, value)}
           onRemove={() => onRemove(tracker.id)}
         />

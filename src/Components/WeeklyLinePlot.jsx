@@ -7,7 +7,7 @@ const shiftDate = (dateKey, amount) => {
   return getDateKey(date);
 };
 
-const WeeklyLinePlot = ({ todayKey, values, label }) => {
+const WeeklyLinePlot = ({ todayKey, endKey = todayKey, values, label }) => {
   const plot = useMemo(() => {
     const width = 360;
     const height = 144;
@@ -17,7 +17,7 @@ const WeeklyLinePlot = ({ todayKey, values, label }) => {
     const bottom = 24;
     const plotWidth = width - left - right;
     const plotHeight = height - top - bottom;
-    const dates = Array.from({ length: 7 }, (_, index) => shiftDate(todayKey, index - 6));
+    const dates = Array.from({ length: 7 }, (_, index) => shiftDate(endKey, index - 6));
     const maxCount = Math.max(1, ...dates.filter((date) => Number.isInteger(values[date])).map((date) => values[date]));
     const points = dates.map((date, index) => ({
       date,
@@ -37,7 +37,7 @@ const WeeklyLinePlot = ({ todayKey, values, label }) => {
     const ticks = [...new Set([0, Math.ceil(maxCount / 2), maxCount])]
       .map((value) => ({ value, y: top + (maxCount - value) * plotHeight / maxCount }));
     return { width, height, left, right, points, segments, ticks };
-  }, [todayKey, values]);
+  }, [endKey, values]);
 
   const dateLabel = (date) => new Date(`${date}T12:00:00`).toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric" });
 
@@ -62,10 +62,12 @@ const WeeklyLinePlot = ({ todayKey, values, label }) => {
           <circle cx={x} cy={y} r={date === todayKey ? 3.5 : 2.8} className={date === todayKey ? "plot-point today" : "plot-point"}>
             <title>{`${dateLabel(date)}: ${count}`}</title>
           </circle>
-          <text x={x} y={plot.height - 5} textAnchor="middle" className={date === todayKey ? "plot-x-label today" : "plot-x-label"}>
-            {new Date(`${date}T12:00:00`).toLocaleDateString(undefined, { weekday: "short" }).slice(0, 2)}
-          </text>
         </g>
+      ))}
+      {plot.points.map(({ date, x }) => (
+        <text key={date} x={x} y={plot.height - 5} textAnchor="middle" className={date === todayKey ? "plot-x-label today" : "plot-x-label"}>
+          {new Date(date + "T12:00:00").toLocaleDateString(undefined, { weekday: "short" }).slice(0, 2)}
+        </text>
       ))}
     </svg>
   );
