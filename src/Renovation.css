@@ -580,3 +580,10 @@ button { color: inherit; }
 .graph-menu-popup { position: absolute; right: 0; top: 100%; z-index: 10; padding: 4px; background: #191b17; border: 1px solid #34362f; border-radius: 7px; }
 .graph-menu-popup button { background: transparent; border: 0; color: #e0a39a; padding: 6px 12px; cursor: pointer; font-size: 12px; }
 @media (hover: none) { .graph-menu-trigger { opacity: 1; } }
+
+/* Shared button feedback */
+button:not(:disabled) { transition: transform .18s cubic-bezier(.2,.75,.25,1), background-color .2s ease, border-color .2s ease, color .2s ease, box-shadow .2s ease, filter .2s ease; }
+button:not(:disabled):hover { transform: translateY(-1px); box-shadow: 0 5px 16px rgba(211, 194, 102, .10); filter: brightness(1.12); }
+button:not(:disabled):active { transform: translateY(0) scale(.97); box-shadow: 0 1px 5px rgba(211, 194, 102, .08); }
+button:focus-visible { outline: 1px solid rgba(211, 194, 102, .8); outline-offset: 3px; }
+@media (prefers-reduced-motion: reduce) { button:not(:disabled) { transition: none; } }
