@@ -574,3 +574,9 @@ button { color: inherit; }
 @media (min-width: 1100px) {
   .renovated-shell { padding-left: 32px; padding-right: 84px; }
 }
+.graph-menu { position: relative; }
+.graph-menu-trigger { border: 0; background: transparent; color: #b8bab1; cursor: pointer; font-size: 23px; line-height: 1; width: 26px; height: 26px; opacity: 0; }
+.custom-graph-card:hover .graph-menu-trigger, .custom-graph-card:focus-within .graph-menu-trigger, .graph-menu-trigger[aria-expanded="true"] { opacity: 1; }
+.graph-menu-popup { position: absolute; right: 0; top: 100%; z-index: 10; padding: 4px; background: #191b17; border: 1px solid #34362f; border-radius: 7px; }
+.graph-menu-popup button { background: transparent; border: 0; color: #e0a39a; padding: 6px 12px; cursor: pointer; font-size: 12px; }
+@media (hover: none) { .graph-menu-trigger { opacity: 1; } }

@@ -1,9 +1,24 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import TrackerHistory from "./TrackerHistory";
 
 const CustomGraphCard = ({ tracker, todayKey, startDate, lastDate, onChange, onRemove }) => {
   const [draft, setDraft] = useState("");
   const [submitted, setSubmitted] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const menuRef = useRef(null);
+  useEffect(() => {
+    if (!menuOpen) return;
+    const close = (event) => {
+      if (!menuRef.current?.contains(event.target)) setMenuOpen(false);
+    };
+    const escape = (event) => { if (event.key === "Escape") setMenuOpen(false); };
+    document.addEventListener("pointerdown", close);
+    document.addEventListener("keydown", escape);
+    return () => {
+      document.removeEventListener("pointerdown", close);
+      document.removeEventListener("keydown", escape);
+    };
+  }, [menuOpen]);
   const values = Object.values(tracker.values).filter((value) => Number.isFinite(value));
   const average = values.length >= 2
     ? Number((values.reduce((sum, value) => sum + value, 0) / values.length).toFixed(1))
@@ -29,9 +44,12 @@ const CustomGraphCard = ({ tracker, todayKey, startDate, lastDate, onChange, onR
         <h3>{tracker.name}</h3>
         <div className="custom-graph-actions">
           {average !== null && <span className="custom-graph-average">AVG {average}</span>}
-          <button className="icon-button remove-graph" type="button" onClick={onRemove} aria-label={`Remove ${tracker.name} graph`} title="Remove graph">
-            <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8" /></svg>
-          </button>
+          <div className="graph-menu" ref={menuRef}>
+            <button className="graph-menu-trigger" type="button" aria-label={"Options for " + tracker.name} aria-expanded={menuOpen} onClick={() => setMenuOpen(!menuOpen)}>⋯</button>
+            {menuOpen && <div className="graph-menu-popup">
+              <button type="button" onClick={onRemove}>Delete</button>
+            </div>}
+          </div>
         </div>
       </div>
       <div className="custom-graph-input-row">
