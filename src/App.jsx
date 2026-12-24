@@ -321,10 +321,12 @@ const App = () => {
           completedDates={boundedDates}
           todayKey={todayKey}
           flameAnimationKey={flameAnimationKey}
+          profilePhoto={profile.photo}
+          onProfilePhotoChange={(photo) => setProfile((current) => ({ ...current, photo }))}
         />
         <div className="dashboard-layout">
           <section className="dashboard-primary">
-        <section className="challenge-hero">
+        <section className="challenge-hero" onPointerMove={(event) => { const rect = event.currentTarget.getBoundingClientRect(); event.currentTarget.style.setProperty("--glow-x", (event.clientX - rect.left) + "px"); event.currentTarget.style.setProperty("--glow-y", (event.clientY - rect.top) + "px"); }} onPointerLeave={(event) => { event.currentTarget.style.setProperty("--glow-x", "-300px"); event.currentTarget.style.setProperty("--glow-y", "-300px"); }}>
           <div className="hero-copy">
             <p className="eyebrow">YOUR DAILY COMMITMENT</p>
             <h2>{endedOn ? "Challenge complete, " + profile.name + "." : "Welcome back, " + profile.name + "."}</h2>

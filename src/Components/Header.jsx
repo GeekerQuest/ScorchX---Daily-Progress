@@ -60,12 +60,18 @@ const StreakCalendar = ({ todayKey, completedDates }) => {
   );
 };
 
-const Header = ({ onReset, onImportFile, onExport, onLogout, currentStreak, challengeDay, completedDates, todayKey, flameAnimationKey = 0 }) => {
+const Header = ({ onReset, onImportFile, onExport, onLogout, currentStreak, challengeDay, completedDates, todayKey, flameAnimationKey = 0, profilePhoto, onProfilePhotoChange }) => {
   const [menuOpen, setMenuOpen] = useState(false);
   const [profileMenuOpen, setProfileMenuOpen] = useState(false);
   const [streakOpen, setStreakOpen] = useState(false);
+  const [photoEditorOpen, setPhotoEditorOpen] = useState(false);
+  const [photoDraft, setPhotoDraft] = useState("");
+  const [zoom, setZoom] = useState(1);
+  const [cropOffset, setCropOffset] = useState({ x: 0, y: 0 });
+  const dragRef = useRef(null);
   const headerRef = useRef(null);
   const importInputRef = useRef(null);
+  const photoInputRef = useRef(null);
 
   useEffect(() => {
     const closeOnOutsideClick = (event) => {
@@ -160,10 +166,14 @@ const Header = ({ onReset, onImportFile, onExport, onLogout, currentStreak, chal
           aria-controls="profile-menu"
           onClick={() => { setProfileMenuOpen((open) => !open); setMenuOpen(false); setStreakOpen(false); }}
         >
-          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="3.4"/><path d="M5.2 20a6.8 6.8 0 0 1 13.6 0"/></svg>
+          {profilePhoto ? <img className="profile-avatar" src={profilePhoto} alt="" /> : <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="3.4"/><path d="M5.2 20a6.8 6.8 0 0 1 13.6 0"/></svg>}
         </button>
         {profileMenuOpen && (
           <nav className="brand-dropdown profile-dropdown" id="profile-menu" aria-label="Profile options" role="menu">
+            <button type="button" role="menuitem" onClick={() => { setPhotoDraft(""); setZoom(1); setCropOffset({ x: 0, y: 0 }); setPhotoEditorOpen(true); setProfileMenuOpen(false); }}>
+              <svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="7" r="3"/><path d="M4 17a6 6 0 0 1 12 0M15 4v4m-2-2h4"/></svg>
+              <span>{profilePhoto ? "Change photo" : "Add profile photo"}</span>
+            </button>
             <button type="button" role="menuitem" onClick={() => { setProfileMenuOpen(false); onReset(); }}>
               <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 7a6.5 6.5 0 1 1-.2 5M4 3v4h4"/><path d="M10 6v4l2.6 1.5"/></svg>
               <span>Reset</span>
@@ -186,6 +196,48 @@ const Header = ({ onReset, onImportFile, onExport, onLogout, currentStreak, chal
         <input ref={importInputRef} className="import-file-input" type="file" accept="application/json,.json" onChange={handleFileChange} />
       </div>
       </div>
+        {photoEditorOpen && (
+          <div className="photo-editor-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setPhotoEditorOpen(false); }}>
+            <section className="photo-editor-card" role="dialog" aria-modal="true" aria-labelledby="photo-editor-title">
+              <button className="photo-editor-close" type="button" onClick={() => setPhotoEditorOpen(false)} aria-label="Close photo editor">×</button>
+              <p className="eyebrow">PROFILE PHOTO</p>
+              <h2 id="photo-editor-title">Choose your picture</h2>
+              <div className="photo-crop-preview" onPointerDown={(event) => { if (!photoDraft) return; event.currentTarget.setPointerCapture(event.pointerId); dragRef.current = { x: event.clientX, y: event.clientY, offset: cropOffset }; }} onPointerMove={(event) => { if (!dragRef.current) return; const limit = 95 * (zoom - 1); setCropOffset({ x: Math.max(-limit, Math.min(limit, dragRef.current.offset.x + event.clientX - dragRef.current.x)), y: Math.max(-limit, Math.min(limit, dragRef.current.offset.y + event.clientY - dragRef.current.y)) }); }} onPointerUp={() => { dragRef.current = null; }} onPointerCancel={() => { dragRef.current = null; }}>
+                {photoDraft ? <img src={photoDraft} alt="Profile crop preview" style={{ transform: "translate(" + cropOffset.x + "px, " + cropOffset.y + "px) scale(" + zoom + ")" }} /> : <span>Your photo<br />appears here</span>}
+              </div>
+              {photoDraft && <label className="photo-zoom-control">Zoom <input type="range" min="1" max="3" step="0.01" value={zoom} onChange={(event) => { const nextZoom = Number(event.target.value); const limit = 95 * (nextZoom - 1); setZoom(nextZoom); setCropOffset((offset) => ({ x: Math.max(-limit, Math.min(limit, offset.x)), y: Math.max(-limit, Math.min(limit, offset.y)) })); }} /></label>}
+              <div className="photo-editor-actions">
+                <button type="button" className="photo-upload-button" onClick={() => photoInputRef.current?.click()}>{photoDraft ? "Choose another" : "Upload photo"}</button>
+                {photoDraft && <button type="button" className="photo-save-button" onClick={() => {
+                  const image = new Image();
+                  image.onload = () => {
+                    const size = 512;
+                    const canvas = document.createElement("canvas");
+                    canvas.width = size; canvas.height = size;
+                    const context = canvas.getContext("2d");
+                    const scale = Math.max(size / image.width, size / image.height) * zoom;
+                    const width = image.width * scale; const height = image.height * scale;
+                    context.beginPath(); context.arc(size / 2, size / 2, size / 2, 0, Math.PI * 2); context.clip();
+                    context.drawImage(image, (size - width) / 2 + cropOffset.x * (size / 190), (size - height) / 2 + cropOffset.y * (size / 190), width, height);
+                    onProfilePhotoChange(canvas.toDataURL("image/png"));
+                    setPhotoEditorOpen(false);
+                  };
+                  image.src = photoDraft;
+                }}>Save photo</button>}
+              </div>
+              <input ref={photoInputRef} className="import-file-input" type="file" accept="image/*" onChange={(event) => {
+                const file = event.target.files?.[0];
+                if (file && file.size <= 8 * 1024 * 1024) {
+                  const reader = new FileReader();
+                  reader.onload = () => { setPhotoDraft(reader.result); setZoom(1); setCropOffset({ x: 0, y: 0 }); };
+                  reader.readAsDataURL(file);
+                }
+                event.target.value = "";
+              }} />
+              <p className="photo-editor-hint">Move and zoom the image inside the circle.</p>
+            </section>
+          </div>
+        )}
     </header>
   )
 }

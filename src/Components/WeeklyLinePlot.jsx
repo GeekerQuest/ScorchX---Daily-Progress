@@ -36,7 +36,9 @@ const WeeklyLinePlot = ({ todayKey, endKey = todayKey, values, label }) => {
     if (segment.length) segments.push(segment);
     const ticks = [...new Set([0, Math.ceil(maxCount / 2), maxCount])]
       .map((value) => ({ value, y: top + (maxCount - value) * plotHeight / maxCount }));
-    return { width, height, left, right, points, segments, ticks };
+    const recorded = points.filter((point) => Number.isInteger(point.count));
+    const peak = recorded.length ? recorded.reduce((best, point) => point.count > best.count ? point : best) : null;
+    return { width, height, left, right, points, segments, ticks, peak, plotBottom: top + plotHeight };
   }, [endKey, values]);
 
   const dateLabel = (date) => new Date(`${date}T12:00:00`).toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric" });
@@ -54,6 +56,20 @@ const WeeklyLinePlot = ({ todayKey, endKey = todayKey, values, label }) => {
           <text x={plot.left - 7} y={y + 3} textAnchor="end" className="plot-y-label">{value}</text>
         </g>
       ))}
+      <defs>
+        <linearGradient id="distraction-area-fill" x1="0" x2="0" y1="0" y2="1">
+          <stop offset="0%" stopColor="#e5a43f" stopOpacity=".30" />
+          <stop offset="100%" stopColor="#e5a43f" stopOpacity=".015" />
+        </linearGradient>
+      </defs>
+      {label === "Distraction count" && plot.segments.map((segment, index) => segment.length > 1 && (
+        <polygon key={`area-${index}`} points={`${segment[0].x},${plot.plotBottom} ${segment.map(({ x, y }) => `${x},${y}`).join(" ")} ${segment[segment.length - 1].x},${plot.plotBottom}`} fill="url(#distraction-area-fill)" />
+      ))}
+      {label === "Distraction count" && plot.peak && (
+        <g className="plot-peak-guide">
+          <line x1={plot.peak.x} x2={plot.peak.x} y1={plot.peak.y} y2={plot.plotBottom} />
+        </g>
+      )}
       {plot.segments.map((segment, index) => (
         <polyline key={index} points={segment.map(({ x, y }) => `${x},${y}`).join(" ")} className="plot-line" vectorEffect="non-scaling-stroke" />
       ))}

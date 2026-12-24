@@ -23,7 +23,7 @@ const QuoteCard = ({ dateKey }) => {
   }, [dateKey]);
 
   return (
-    <section className="quote-card">
+    <section className="quote-card" onPointerMove={(event) => { const rect = event.currentTarget.getBoundingClientRect(); event.currentTarget.style.setProperty("--glow-x", (event.clientX - rect.left) + "px"); event.currentTarget.style.setProperty("--glow-y", (event.clientY - rect.top) + "px"); }} onPointerLeave={(event) => { event.currentTarget.style.setProperty("--glow-x", "-300px"); event.currentTarget.style.setProperty("--glow-y", "-300px"); }}>
       <p className="quote-label">A PRACTICAL PROMPT</p>
       <p className="quote-text">
         {quote.text}

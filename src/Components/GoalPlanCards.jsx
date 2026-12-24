@@ -14,7 +14,7 @@ const GoalPlanCards = ({ plan }) => {
 
   return (
     <section className="goal-plan-grid" aria-label="Your goal plan">
-      <article className="goal-plan-card goal-plan-focus">
+      <article className="goal-plan-card goal-plan-focus" onPointerMove={(event) => { const rect = event.currentTarget.getBoundingClientRect(); event.currentTarget.style.setProperty("--glow-x", (event.clientX - rect.left) + "px"); event.currentTarget.style.setProperty("--glow-y", (event.clientY - rect.top) + "px"); }} onPointerLeave={(event) => { event.currentTarget.style.setProperty("--glow-x", "-300px"); event.currentTarget.style.setProperty("--glow-y", "-300px"); }}>
         <p className="goal-plan-label">YOUR GOAL</p>
         <h2>{goal}</h2>
       </article>
@@ -25,7 +25,7 @@ const GoalPlanCards = ({ plan }) => {
         </div>
         {tasks.length > 0 ? (
           <ul className="goal-plan-tasks">
-            {tasks.map((task, index) => <li key={`${index}-${task}`}>{renderFocus(task, plan?.focusArea)}</li>)}
+            {tasks.map((task, index) => <li key={`${index}-${task}`}><span className="task-bullet" aria-hidden="true">•</span><span className="task-copy">{renderFocus(task, plan?.focusArea)}</span></li>)}
           </ul>
         ) : (
           <p className="goal-plan-empty">Reset your challenge to build a plan from your answers.</p>

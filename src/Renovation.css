@@ -587,3 +587,135 @@ button:not(:disabled):hover { transform: translateY(-1px); box-shadow: 0 5px 16p
 button:not(:disabled):active { transform: translateY(0) scale(.97); box-shadow: 0 1px 5px rgba(211, 194, 102, .08); }
 button:focus-visible { outline: 1px solid rgba(211, 194, 102, .8); outline-offset: 3px; }
 @media (prefers-reduced-motion: reduce) { button:not(:disabled) { transition: none; } }
+/* Subtle dashboard accents inspired by the reference */
+.challenge-hero {
+  background: radial-gradient(ellipse at 92% 50%, rgba(184, 139, 48, .10), transparent 42%), #111210;
+}
+.challenge-progress-track span { background: linear-gradient(90deg, #777d67, #c2b765); }
+.quote-card { transition: border-color .22s ease, background-color .22s ease, box-shadow .22s ease; }
+.quote-card:hover { border-color: #48483a; box-shadow: inset 0 0 32px rgba(193, 162, 64, .035); }
+.goal-plan-card, .distraction-card, .custom-graph-card {
+  transition: border-color .22s ease, box-shadow .22s ease, background-color .22s ease;
+}
+.goal-plan-card:hover, .distraction-card:hover, .custom-graph-card:hover {
+  border-color: #3d3e34;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, .16), 0 0 18px rgba(193, 162, 64, .025);
+}
+.tracker-submit-button:not(:disabled):hover, .checkin-button:not(:disabled):hover {
+  box-shadow: 0 0 16px rgba(201, 181, 91, .14);
+}
+/* Reference treatment for greeting and distraction cards */
+.challenge-hero {
+  background-color: #17140f;
+  background-image:
+    linear-gradient(135deg, rgba(8, 9, 8, .05), rgba(8, 9, 8, .10)),
+    repeating-conic-gradient(from 0deg at 72% 45%, rgba(181, 119, 42, .075) 0deg 25deg, rgba(47, 35, 22, .08) 25deg 50deg, rgba(8, 9, 8, .02) 50deg 75deg),
+    radial-gradient(ellipse at 85% 50%, rgba(183, 119, 43, .18), transparent 48%),
+    #15130f;
+  background-size: auto, 250px 250px, auto, auto;
+}
+.challenge-progress-track { height: 5px; background: rgba(224, 218, 200, .16); }
+.challenge-progress-track span { background: linear-gradient(90deg, #9b591c, #d5a13b); box-shadow: 0 0 10px rgba(218, 157, 49, .3); }
+.distraction-card {
+  background: radial-gradient(ellipse at 52% 75%, rgba(42, 53, 62, .20), transparent 68%), #10141a;
+  border-color: #28313a;
+}
+.distraction-card .plot-gridline { stroke: #2b3540; stroke-dasharray: 2 3; }
+.distraction-card .plot-line { stroke: #e5a43f; stroke-width: 2.5; filter: drop-shadow(0 0 3px rgba(229, 164, 63, .4)); }
+.distraction-card .plot-point { fill: #ffc66d; stroke: #302315; stroke-width: 1.5; }
+.distraction-card .plot-point.today { fill: #ffd98b; stroke: #fff0d0; stroke-width: 2; }
+.distraction-card .plot-x-label.today { fill: #e5a43f; }
+.distraction-card .tracker-submit-button { border-color: #394553; background: #1a2430; }
+.distraction-card .plot-peak-guide line { stroke: #e5a43f; stroke-width: 1; stroke-dasharray: 2 3; opacity: .75; }
+
+/* Daily actions checklist layout */
+.goal-plan-tasks { margin-top: 13px; gap: 0; }
+.goal-plan-tasks li { min-height: 39px; display: grid; grid-template-columns: 15px minmax(0, 1fr) auto; align-items: start; column-gap: 8px; padding: 9px 0; border-top: 1px solid rgba(55, 57, 51, .65); font-size: 11px; font-weight: 400; line-height: 1.45; }
+.goal-plan-tasks li::before { display: none; }
+.task-check { width: 13px; height: 13px; margin-top: 1px; border: 1px solid #454942; border-radius: 3px; background: #11130f; }
+.task-copy { color: #c9cbc3; }
+.task-copy strong { color: #e2e3dc; font-weight: 700; }
+.task-tag { margin-top: 1px; padding: 3px 6px; border: 1px solid #30352b; border-radius: 9px; color: #969d83; font-size: 7px; font-weight: 650; letter-spacing: .04em; white-space: nowrap; }
+@media (max-width: 600px) { .task-tag { display: none; } }
+.goal-plan-tasks li { grid-template-columns: minmax(0, 1fr) auto; column-gap: 10px; }
+.task-check { display: none; }
+.goal-plan-tasks li { grid-template-columns: 10px minmax(0, 1fr); column-gap: 7px; }
+.task-bullet { color: #a8aa9f; font-size: 15px; line-height: 1.05; }
+.task-tag { display: none; }
+.profile-avatar { width: 100%; height: 100%; border-radius: inherit; object-fit: cover; display: block; }
+.profile-menu-toggle:has(.profile-avatar) { overflow: hidden; padding: 0; }
+.photo-editor-backdrop { position: fixed; inset: 0; z-index: 300; display: grid; place-items: center; padding: 20px; background: rgba(0,0,0,.68); backdrop-filter: blur(8px); }
+.photo-editor-card { width: min(100%, 360px); position: relative; padding: 26px; border: 1px solid #34362f; border-radius: 14px; background: linear-gradient(145deg, #171916, #0e100e); box-shadow: 0 24px 80px rgba(0,0,0,.55); text-align: center; }
+.photo-editor-card h2 { margin-top: 7px; font-size: 20px; font-weight: 550; }
+.photo-editor-close { position: absolute; top: 10px; right: 12px; border: 0; background: transparent; color: #999b94; font-size: 24px; cursor: pointer; }
+.photo-crop-preview { width: 190px; height: 190px; display: grid; place-items: center; overflow: hidden; margin: 20px auto; border: 1px solid #555747; border-radius: 50%; background: radial-gradient(circle, #1d201a, #0b0c0b); color: #787a72; font-size: 13px; }
+.photo-crop-preview img { width: 100%; height: 100%; object-fit: cover; border-radius: 50%; }
+.photo-zoom-control { display: flex; align-items: center; gap: 12px; color: #aeb0a7; font-size: 12px; }
+.photo-zoom-control input { flex: 1; accent-color: #c8b55f; }
+.photo-editor-actions { display: flex; justify-content: center; gap: 8px; margin-top: 19px; }
+.photo-editor-actions button { min-height: 36px; padding: 0 14px; border: 1px solid #3b3d35; border-radius: 7px; background: #1b1d18; color: #e0e1d9; cursor: pointer; }
+.photo-editor-actions .photo-save-button { border-color: #a99b53; background: #b6a751; color: #13140f; font-weight: 650; }
+.photo-editor-hint { margin-top: 13px; color: #777972; font-size: 11px; }
+
+.photo-crop-preview { touch-action: none; cursor: grab; }
+.photo-crop-preview:active { cursor: grabbing; }
+/* ScorchX slate and amber dashboard polish */
+:root { color-scheme: dark; }
+body, .renovated-shell { background: #0b0f17; color: #f8fafc; }
+.renovated-shell { background: radial-gradient(ellipse at 50% -20%, rgba(245,158,11,.045), transparent 55%), #0b0f17; }
+.renovated-header { border-color: #1f2937; background: rgba(11,15,23,.86); }
+.streak-capsule { border-color: rgba(245,158,11,.35); box-shadow: 0 0 16px rgba(245,158,11,.06); }
+.streak-capsule strong, .streak-capsule .milestone-fire { color: #f59e0b; }
+.challenge-hero { border-color: #1f2937; border-radius: 16px; background: radial-gradient(ellipse at 96% 4%, rgba(245,158,11,.16), transparent 42%), #111722; }
+.hero-copy h2 { color: #f8fafc; }
+.start-date, .challenge-meta { color: #94a3b8; }
+.hero-count strong { font-variant-numeric: tabular-nums; color: #f8fafc; }
+.challenge-progress-track { height: 7px; right: 20px; left: 20px; bottom: 14px; border-radius: 99px; overflow: hidden; background: #1e293b; }
+.challenge-progress-track span { background: linear-gradient(90deg,#f59e0b,#fb923c); box-shadow: 0 0 13px rgba(245,158,11,.42); border-radius: inherit; }
+.quote-card { border: 1px solid #352b1d; border-left: 2px solid #f59e0b; border-radius: 16px; background: radial-gradient(ellipse at 90% 90%,rgba(234,88,12,.08),transparent 55%),#111722; }
+.quote-label { display: inline-flex; align-self: flex-start; padding: 5px 9px; border: 1px solid rgba(245,158,11,.25); border-radius: 99px; background: rgba(245,158,11,.09); color: #fbbf24; }
+.quote-text { font-weight: 520; line-height: 1.38; }
+.goal-plan-card, .distraction-card, .custom-graph-card { border: 1px solid #1f2937; border-radius: 16px; background: #111722; }
+.goal-plan-focus { background: #111722; }
+.goal-plan-card h2 { color: #f8fafc; font-weight: 700; }
+.goal-plan-label, .goal-plan-source, .tracker-window, .start-date { color: #94a3b8; }
+.goal-plan-tasks li { border-color: #1f2937; cursor: pointer; transition: background .18s ease; }
+.goal-plan-tasks li:hover { background: #161e2e; }
+.task-copy strong { color: #fbbf24; }
+.distraction-card { background: radial-gradient(ellipse at 50% 75%,rgba(30,41,59,.35),transparent 70%),#111722; }
+.distraction-card .plot-gridline { stroke: #1e293b; stroke-dasharray: 3 4; }
+.distraction-card .plot-line { stroke: #f59e0b; }
+.distraction-card .plot-point, .distraction-card .plot-point.today { fill: #fb923c; stroke: #fff7ed; }
+.custom-graph-card .plot-gridline { stroke: #1e293b; stroke-dasharray: 3 4; }
+.distraction-comparison { border-color: #1f2937; border-radius: 10px; background: #161e2e; }
+.distraction-comparison p { color: #f8fafc; }
+.tracker-value-control input, .distraction-input-row input { border-color: #263244; border-radius: 9px; background: #0b0f17; font-variant-numeric: tabular-nums; }
+.tracker-submit-button { height: 34px; border-color: #334155; border-radius: 9px; background: #161e2e; }
+.profile-menu-toggle { border-color: #334155; border-radius: 50%; }
+.challenge-meta, .hero-count strong, .streak-capsule strong, .plot-y-label, .custom-graph-average { font-variant-numeric: tabular-nums; }
+.brand-dropdown, .tracker-history-nav button, .tracker-history-actions button { background-color: #111722; border-color: #1f2937; }
+
+.task-row { display: grid; grid-template-columns: 15px minmax(0,1fr); gap: 8px; align-items: start; cursor: pointer; }
+.task-row input { appearance: none; width: 14px; height: 14px; margin: 1px 0 0; border: 1px solid #475569; border-radius: 4px; background: #0b0f17; cursor: pointer; transition: .18s ease; }
+.task-row input:checked { border-color: #f59e0b; background: #f59e0b; box-shadow: 0 0 10px rgba(245,158,11,.22); }
+.task-row input:checked::after { content: "✓"; display: block; color: #111722; font-size: 11px; line-height: 12px; text-align: center; }
+.task-row input:checked + .task-copy { color: #64748b; text-decoration: line-through; }
+.task-row:has(input:focus-visible) { outline: 1px solid #f59e0b; outline-offset: 3px; border-radius: 4px; }
+.task-row input { accent-color: #f59e0b; }
+
+/* Keep each task label across the full task card */
+.goal-plan-tasks li { display: block; padding: 10px 0; }
+.task-row { width: 100%; grid-template-columns: 16px minmax(0, 1fr); }
+.task-copy { min-width: 0; overflow-wrap: anywhere; }
+/* Bullet task rows */
+.goal-plan-tasks li { display: grid; grid-template-columns: 10px minmax(0,1fr); column-gap: 7px; }
+.task-bullet { color: #f59e0b; font-size: 15px; line-height: 1.1; }
+.task-row, .task-row input { display: none; }
+.quote-card, .goal-plan-focus { position: relative; isolation: isolate; overflow: hidden; }
+.quote-card::after, .goal-plan-focus::after { content: ""; position: absolute; z-index: -1; pointer-events: none; inset: 0; opacity: 0; background: radial-gradient(260px circle at var(--glow-x, -300px) var(--glow-y, -300px), rgba(245,158,11,.095), transparent 72%); transition: opacity .22s ease; }
+.quote-card:hover::after, .goal-plan-focus:hover::after { opacity: 1; }
+@media (prefers-reduced-motion: reduce) { .quote-card::after, .goal-plan-focus::after { transition: none; } }
+.challenge-hero { isolation: isolate; }
+.challenge-hero::after { content: ""; position: absolute; z-index: 0; pointer-events: none; inset: 0; opacity: 0; background: radial-gradient(290px circle at var(--glow-x, -300px) var(--glow-y, -300px), rgba(245,158,11,.11), transparent 72%); transition: opacity .22s ease; }
+.challenge-hero:hover::after { opacity: 1; }
+@media (prefers-reduced-motion: reduce) { .challenge-hero::after { transition: none; } }
